@@ -1,30 +1,24 @@
 ---
-name: auth-module
-description: Implementar e integrar o submódulo @shared/auth em apps Expo, Vite e API Firebase. Use ao configurar login, registro, social auth ou ProfileProvider.
+name: auth-pattern
+description: Implementar a arquitetura de autenticação padronizada em apps Expo, Vite e API Firebase. Use ao configurar login, registro, social auth ou ProfileProvider.
 ---
 
-# Skill: Módulo @shared/auth
+# Skill: Arquitetura de Autenticação
 
 ## Quando usar
-- Configurar login/registro em um novo aplicativo ou site.
-- Integrar Google/Apple OAuth.
-- Debugar erro 401 ou perfil ausente após login social.
-- Alterar tipos em `UserProfile`.
+- Configurar fluxo de login/registro em um novo projeto.
+- Integrar Google/Apple OAuth nativo ou web.
+- Debugar erro 401 ou ausência de perfil no banco de dados.
 
-## Passos para Instalação
-1. Adicionar o submódulo:
-   ```bash
-   git submodule add git@github.com:ewertonapolonio/loginmodule.git shared/auth
-   git submodule update --init shared/auth
-   ```
-2. Configurar aliases:
-   - **tsconfig.json**: `"paths": { "@shared/auth": ["./shared/auth/src/index.ts"], "@shared/auth/*": ["./shared/auth/src/*"] }`
-   - **Expo (metro.config.js)**: `config.watchFolders = [path.resolve(__dirname, '../shared/auth')];`
-   - **Vite (vite.config.ts)**: `'@shared/auth': path.resolve(__dirname, '../shared/auth/src/index.ts')`
+## Implementação da Arquitetura Padrão
+Nossa arquitetura de autenticação se baseia no compartilhamento de conhecimento e padrões de projeto em vez de compartilhamento de código via submodules. Siga a estrutura abaixo:
 
-## Implementação
-1. Implementar a interface `ProfileProvider` (ex: via Firestore ou API) com `getUserProfile`, `updateUserProfile`, `registerUser`.
-2. Envolver o app com o `AuthProvider`:
+1. **Camada de Core (Sem dependências React):**
+   - Crie métodos para autenticar no Firebase (ex: `signInWithCredential`, `signInWithEmailAndPassword`).
+2. **Implementar o ProfileProvider:**
+   - Deve implementar funções para `getUserProfile`, `updateUserProfile`, `registerUser` (seja via Firestore local ou via chamada de API REST).
+3. **Envolver o app com AuthProvider:**
+   - O `AuthProvider` injeta as credenciais e o perfil para o resto do app via React Context.
    ```tsx
    <AuthProvider config={{
      auth: firebaseAuth,
@@ -33,9 +27,10 @@ description: Implementar e integrar o submódulo @shared/auth em apps Expo, Vite
      onProfileMissing: () => { /* redirecionar para criar perfil */ },
    }}>
    ```
-3. API: Usar `verifyIdToken` em middlewares Express para validar as chamadas ao backend.
+4. **Backend (API):**
+   - Utilize middlewares Express com `verifyIdToken` do Firebase Admin SDK para validar o Bearer token enviado nas requisições.
+   - Injete o perfil oriundo do Firestore no objeto da requisição (ex: `req.user`).
 
-## Regras de ouro
-- **Nunca alterar o UserProfile sem consultar os apps dependentes.**
-- Core em `src/core/` deve ser TypeScript puro, sem dependências do React.
-- Dev local: use `EXPO_PUBLIC_API_ENV=development` para evitar erros de 401 em emuladores.
+## Regras de Ouro
+- O tipo `UserProfile` (interface TS) deve ser unificado e consistente entre o frontend e a API.
+- Dev local: use a variável `EXPO_PUBLIC_API_ENV=development` para alinhar as rotas do frontend para apontar para os emuladores da API.
